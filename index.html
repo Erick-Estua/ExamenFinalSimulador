@@ -1,0 +1,2598 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Windows 10 - Reparación del Sistema</title>
+    <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .desktop {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080"><rect width="1920" height="1080" fill="%23357EC7"/><circle cx="960" cy="540" r="200" fill="%23ffffff" opacity="0.1"/></svg>') center/cover;
+        }
+
+        .taskbar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 48px;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            z-index: 1000;
+        }
+
+        .start-button {
+            width: 48px;
+            height: 36px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 4px;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 8px;
+            transition: background 0.2s;
+        }
+
+        .start-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .taskbar-apps {
+            display: flex;
+            gap: 4px;
+            flex: 1;
+        }
+
+        .taskbar-app {
+            width: 48px;
+            height: 36px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: background 0.2s;
+        }
+
+        .taskbar-app:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .taskbar-app.active {
+            background: rgba(255, 255, 255, 0.3);
+            border-bottom: 2px solid #0078d4;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            padding: 4px 8px;
+            margin: 0 12px;
+            flex: 1;
+            max-width: 300px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .search-input {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 14px;
+            padding: 6px 12px;
+            flex: 1;
+            outline: none;
+        }
+
+        .search-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .search-button {
+            background: transparent;
+            border: none;
+            color: rgba(255, 255, 255, 0.8);
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+
+        .search-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .system-tray {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: white;
+            font-size: 13px;
+        }
+
+        .desktop-icon {
+            position: absolute;
+            width: 80px;
+            height: 90px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .desktop-icon:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .desktop-icon .icon {
+            width: 48px;
+            height: 48px;
+            font-size: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 4px;
+        }
+
+        .desktop-icon .label {
+            color: white;
+            font-size: 11px;
+            text-align: center;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+            line-height: 1.2;
+        }
+
+        .window {
+            position: absolute;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            display: none;
+            min-width: 400px;
+            min-height: 300px;
+        }
+
+        .window.active {
+            display: block;
+            z-index: 100;
+        }
+
+        .window-header {
+            height: 32px;
+            background: #f3f3f3;
+            border-bottom: 1px solid #e1e1e1;
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            cursor: move;
+        }
+
+        .window-title {
+            flex: 1;
+            font-size: 13px;
+            font-weight: 400;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 1px;
+        }
+
+        .window-control {
+            width: 46px;
+            height: 32px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            transition: background 0.2s;
+        }
+
+        .window-control:hover {
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .window-control.close:hover {
+            background: #e81123;
+            color: white;
+        }
+
+        .window-content {
+            height: calc(100% - 32px);
+            overflow: auto;
+        }
+
+        .robot-assistant {
+            position: fixed;
+            right: 20px;
+            bottom: 80px;
+            width: 260px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            z-index: 500;
+            overflow: hidden;
+        }
+
+        .robot-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .robot-avatar {
+            width: 32px;
+            height: 32px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .robot-content {
+            padding: 12px;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+
+        .robot-message {
+            font-size: 14px;
+            line-height: 1.4;
+            margin-bottom: 12px;
+        }
+
+        .robot-task {
+            background: #f0f8ff;
+            border-left: 4px solid #0078d4;
+            padding: 8px 12px;
+            margin: 8px 0;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        .chrome-window {
+            width: 900px;
+            height: 600px;
+            left: 200px;
+            top: 100px;
+        }
+
+        .chrome-header {
+            background: linear-gradient(to bottom, #f1f3f4, #e8eaed);
+            height: 44px;
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            gap: 12px;
+            border-bottom: 1px solid #dadce0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .chrome-tabs {
+            display: flex;
+            flex: 1;
+            height: 32px;
+            margin-right: 8px;
+        }
+
+        .chrome-tab {
+            background: linear-gradient(to bottom, #e8eaed, #d2d4d6);
+            border-radius: 12px 12px 0 0;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            min-width: 220px;
+            border: none;
+            font-size: 13px;
+            color: #5f6368;
+            position: relative;
+            margin-right: 3px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .chrome-tab.active {
+            background: linear-gradient(to bottom, #ffffff, #f8f9fa);
+            color: #202124;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            border: 1px solid #dadce0;
+            border-bottom: none;
+        }
+
+        .chrome-tab::before {
+            content: "🌐";
+            margin-right: 8px;
+            font-size: 14px;
+        }
+
+        .chrome-address-bar {
+            background: linear-gradient(to bottom, #ffffff, #f8f9fa);
+            border: 2px solid #dadce0;
+            border-radius: 28px;
+            padding: 10px 20px;
+            flex: 2;
+            margin: 0 12px;
+            font-size: 14px;
+            box-shadow: 0 2px 8px rgba(32,33,36,.15);
+            transition: all 0.3s ease;
+        }
+
+        .chrome-address-bar:focus {
+            outline: none;
+            box-shadow: 0 4px 12px rgba(32,33,36,.25);
+            border-color: #4285f4;
+            background: #ffffff;
+        }
+
+        .chrome-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .chrome-button {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: background 0.2s;
+        }
+
+        .chrome-button:hover {
+            background: rgba(60,64,67,.08);
+        }
+
+        .chrome-content {
+            height: calc(100% - 72px);
+            background: white;
+        }
+
+        .website-content {
+            padding: 20px;
+            text-align: center;
+        }
+
+        .download-button {
+            background: #0078d4;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 20px;
+            transition: background 0.2s;
+        }
+
+        .download-button:hover {
+            background: #106ebe;
+        }
+
+        .driver-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            max-width: 600px;
+            margin: 20px auto;
+        }
+
+        .version-list {
+            background: #f8f9fa;
+            border: 1px solid #e1e1e1;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px;
+            text-align: left;
+        }
+
+        .version-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #e1e1e1;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .version-item:hover {
+            background: #e3f2fd;
+        }
+
+        .version-item.recommended {
+            background: #e8f5e8;
+            border: 2px solid #4caf50;
+            border-radius: 4px;
+            margin: 4px 0;
+        }
+
+        .cmd-window {
+            width: 700px;
+            height: 500px;
+            left: 300px;
+            top: 150px;
+            background: #0c0c0c;
+        }
+
+        .cmd-content {
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a1a 100%);
+            color: #c0c0c0;
+            font-family: 'Consolas', 'Courier New', monospace;
+            padding: 20px;
+            height: 100%;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .cmd-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(0, 255, 0, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(0, 255, 255, 0.03) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .cmd-line {
+            margin: 4px 0;
+            line-height: 1.4;
+            position: relative;
+            z-index: 1;
+        }
+
+        .cmd-prompt {
+            color: #00ff41;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
+        }
+
+        .cmd-success {
+            color: #00ff00;
+            text-shadow: 0 0 8px rgba(0, 255, 0, 0.4);
+        }
+
+        .cmd-warning {
+            color: #ffff00;
+            text-shadow: 0 0 8px rgba(255, 255, 0, 0.4);
+        }
+
+        .cmd-error {
+            color: #ff4444;
+            text-shadow: 0 0 8px rgba(255, 68, 68, 0.4);
+        }
+
+        .cmd-info {
+            color: #00ccff;
+            text-shadow: 0 0 8px rgba(0, 204, 255, 0.4);
+        }
+
+        .defender-window {
+            width: 800px;
+            height: 550px;
+            left: 250px;
+            top: 120px;
+        }
+
+        .defender-content {
+            padding: 0;
+            background: #f5f5f5;
+            height: 100%;
+        }
+
+        .defender-header {
+            background: linear-gradient(135deg, #0078d4, #106ebe);
+            color: white;
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .defender-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .defender-title {
+            flex: 1;
+        }
+
+        .defender-title h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .defender-title p {
+            margin: 4px 0 0 0;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .defender-body {
+            padding: 24px;
+        }
+
+        .defender-section {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            margin: 16px 0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e1e5e9;
+        }
+
+        .status-card {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px;
+            background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+            border-radius: 8px;
+            border-left: 4px solid #f39c12;
+            margin: 16px 0;
+        }
+
+        .status-icon {
+            width: 40px;
+            height: 40px;
+            background: #f39c12;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+        }
+
+        .scan-button {
+            background: linear-gradient(135deg, #107c10, #0d5c0d);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 12px 0;
+            box-shadow: 0 3px 12px rgba(16, 124, 16, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .scan-button:hover {
+            background: linear-gradient(135deg, #0d5c0d, #0a4a0a);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 16px rgba(16, 124, 16, 0.4);
+        }
+
+        .control-panel-window {
+            width: 750px;
+            height: 500px;
+            left: 280px;
+            top: 140px;
+        }
+
+        .control-panel-content {
+            padding: 0;
+            background: #f5f5f5;
+            height: 100%;
+        }
+
+        .control-panel-header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .control-panel-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .control-panel-body {
+            padding: 24px;
+        }
+
+        .control-category {
+            background: white;
+            border-radius: 8px;
+            margin: 16px 0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .category-header {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            padding: 12px 20px;
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .control-item {
+            display: flex;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid #f1f2f6;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .control-item:last-child {
+            border-bottom: none;
+        }
+
+        .control-item:hover {
+            background: linear-gradient(to right, #e3f2fd, #f0f8ff);
+            transform: translateX(4px);
+            box-shadow: inset 4px 0 0 #3498db;
+        }
+
+        .control-icon {
+            width: 40px;
+            height: 40px;
+            margin-right: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            border-radius: 8px;
+            color: white;
+        }
+
+        .control-details {
+            flex: 1;
+        }
+
+        .control-title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 4px;
+        }
+
+        .control-description {
+            font-size: 13px;
+            color: #7f8c8d;
+            line-height: 1.4;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e1e1e1;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #0078d4;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .installation-dialog {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            padding: 24px;
+            z-index: 1000;
+            display: none;
+            min-width: 500px;
+            max-width: 600px;
+        }
+
+        .dialog-buttons {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 16px;
+        }
+
+        .dialog-button {
+            padding: 8px 16px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background: white;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .dialog-button.primary {
+            background: #0078d4;
+            color: white;
+            border-color: #0078d4;
+        }
+
+        .success-message {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 12px;
+            border-radius: 4px;
+            margin: 8px 0;
+        }
+
+        .path-selector {
+            margin: 16px 0;
+        }
+
+        .path-option {
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            margin: 4px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .path-option:hover {
+            background: #f0f8ff;
+        }
+
+        .path-option.recommended {
+            background: #e8f5e8;
+            border-color: #4caf50;
+        }
+
+        .terms-content {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 12px;
+            margin: 12px 0;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .programs-list {
+            background: white;
+            border: 1px solid #ccc;
+            height: 400px;
+            overflow-y: auto;
+        }
+
+        .programs-header {
+            background: linear-gradient(to bottom, #f0f0f0, #e0e0e0);
+            border-bottom: 1px solid #ccc;
+            padding: 8px 12px;
+            font-weight: bold;
+            font-size: 13px;
+            display: grid;
+            grid-template-columns: 3fr 1fr 1fr 1fr;
+            gap: 8px;
+        }
+
+        .program-item {
+            display: grid;
+            grid-template-columns: 3fr 1fr 1fr 1fr;
+            gap: 8px;
+            padding: 8px 12px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: background 0.2s;
+            align-items: center;
+        }
+
+        .program-item:hover {
+            background: #e3f2fd;
+        }
+
+        .program-item.selected {
+            background: #1976d2;
+            color: white;
+        }
+
+        .program-name {
+            font-weight: 500;
+        }
+
+        .program-publisher {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .program-size {
+            font-size: 12px;
+            text-align: right;
+        }
+
+        .program-date {
+            font-size: 12px;
+            text-align: right;
+        }
+
+        .uninstall-button {
+            background: #d32f2f;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .uninstall-button:hover {
+            background: #b71c1c;
+        }
+
+        .uninstall-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .programs-toolbar {
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+            padding: 8px 12px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .toolbar-button {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .toolbar-button:hover {
+            background: #5a6268;
+        }
+
+        .toolbar-button.uninstall {
+            background: #dc3545;
+        }
+
+        .toolbar-button.uninstall:hover {
+            background: #c82333;
+        }
+
+        .resource-warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin: 4px 0;
+        }
+
+        .resource-critical {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="desktop">
+        <!-- Iconos del escritorio -->
+        <div class="desktop-icon" style="top: 20px; left: 20px;" onclick="openChrome()">
+            <div class="icon">🌐</div>
+            <div class="label">Google Chrome</div>
+        </div>
+        
+        <div class="desktop-icon" style="top: 130px; left: 20px;" onclick="openDefender()">
+            <div class="icon">🛡️</div>
+            <div class="label">Windows Defender</div>
+        </div>
+        
+        <div class="desktop-icon" style="top: 240px; left: 20px;" onclick="openCmd()">
+            <div class="icon">⚫</div>
+            <div class="label">Símbolo del sistema</div>
+        </div>
+        
+        <div class="desktop-icon" style="top: 350px; left: 20px;" onclick="openControlPanel()">
+            <div class="icon">⚙️</div>
+            <div class="label">Panel de control</div>
+        </div>
+
+        <!-- Ventana de Chrome -->
+        <div class="window chrome-window" id="chromeWindow">
+            <div class="window-header">
+                <div class="window-title">Google Chrome</div>
+                <div class="window-controls">
+                    <button class="window-control" onclick="minimizeWindow('chromeWindow')">−</button>
+                    <button class="window-control" onclick="maximizeWindow('chromeWindow')">□</button>
+                    <button class="window-control close" onclick="closeWindow('chromeWindow')">×</button>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="chrome-header">
+                    <div class="chrome-tabs">
+                        <div class="chrome-tab active">Nueva pestaña</div>
+                    </div>
+                    <input type="text" class="chrome-address-bar" id="addressBar" placeholder="Buscar en Google o escribir una URL" onkeypress="handleAddressBar(event)">
+                    <div class="chrome-controls">
+                        <button class="chrome-button" title="Actualizar">🔄</button>
+                        <button class="chrome-button" title="Favoritos">⭐</button>
+                        <button class="chrome-button" title="Menú">⋮</button>
+                    </div>
+                </div>
+                <div class="chrome-content" id="chromeContent">
+                    <div class="website-content">
+                        <div style="text-align: center; padding: 60px 20px;">
+                            <div style="font-size: 72px; font-weight: 300; color: #4285f4; margin-bottom: 30px;">Google</div>
+                            <div style="max-width: 500px; margin: 0 auto;">
+                                <input type="text" placeholder="Buscar en Google o escribir una URL" 
+                                       style="width: 100%; padding: 12px 16px; border: 1px solid #dfe1e5; border-radius: 24px; font-size: 16px; box-shadow: 0 2px 5px 1px rgba(64,60,67,.16); outline: none;">
+                            </div>
+                            <div style="margin-top: 30px;">
+                                <button style="background: #f8f9fa; border: 1px solid #f8f9fa; border-radius: 4px; color: #3c4043; font-size: 14px; margin: 11px 4px; padding: 0 20px; line-height: 27px; height: 36px; cursor: pointer;">Buscar con Google</button>
+                                <button style="background: #f8f9fa; border: 1px solid #f8f9fa; border-radius: 4px; color: #3c4043; font-size: 14px; margin: 11px 4px; padding: 0 20px; line-height: 27px; height: 36px; cursor: pointer;">Voy a tener suerte</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ventana de Windows Defender -->
+        <div class="window defender-window" id="defenderWindow">
+            <div class="window-header">
+                <div class="window-title">Seguridad de Windows</div>
+                <div class="window-controls">
+                    <button class="window-control" onclick="minimizeWindow('defenderWindow')">−</button>
+                    <button class="window-control" onclick="maximizeWindow('defenderWindow')">□</button>
+                    <button class="window-control close" onclick="closeWindow('defenderWindow')">×</button>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="defender-content">
+                    <div class="defender-header">
+                        <div class="defender-icon">🛡️</div>
+                        <div class="defender-title">
+                            <h1>Seguridad de Windows</h1>
+                            <p>Protección contra virus y amenazas</p>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 12px; opacity: 0.8;">Última actualización</div>
+                            <div style="font-size: 14px; font-weight: 600;">Hoy, 12:34</div>
+                        </div>
+                    </div>
+                    <div class="defender-body">
+                        <div class="status-card">
+                            <div class="status-icon">⚠️</div>
+                            <div>
+                                <div style="font-weight: 600; color: #d68910;">Acciones recomendadas</div>
+                                <div style="font-size: 14px; color: #666;">Se han detectado múltiples amenazas que requieren atención</div>
+                            </div>
+                        </div>
+                        
+                        <div class="defender-section">
+                            <h3 style="margin-top: 0; color: #333; font-size: 18px;">🦠 Protección contra virus y amenazas</h3>
+                            <p style="color: #666; margin-bottom: 20px;">Su dispositivo está en riesgo. Se encontraron amenazas que necesitan ser eliminadas.</p>
+                            
+                            <div style="display: flex; gap: 12px; margin: 20px 0;">
+                                <button class="scan-button" onclick="startDefenderScan()" style="flex: 1;">
+                                    🔍 Iniciar examen completo
+                                </button>
+                                <button class="scan-button" style="background: #6c757d; flex: 0 0 auto;">
+                                    ⚙️ Configuración
+                                </button>
+                            </div>
+                            
+                            <div class="progress-bar" id="defenderProgress" style="display: none;">
+                                <div class="progress-fill" id="defenderProgressFill"></div>
+                            </div>
+                            <div id="defenderResult" style="display: none;"></div>
+                            <div id="threatsList" style="display: none;"></div>
+                        </div>
+                        
+                        <div class="defender-section">
+                            <h4 style="margin-top: 0; color: #333;">📊 Estado de protección</h4>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px;">
+                                <div style="padding: 12px; background: #f8f9fa; border-radius: 6px; border-left: 3px solid #28a745;">
+                                    <div style="font-weight: 600; color: #28a745;">Firewall</div>
+                                    <div style="font-size: 12px; color: #666;">Activo</div>
+                                </div>
+                                <div style="padding: 12px; background: #f8f9fa; border-radius: 6px; border-left: 3px solid #dc3545;">
+                                    <div style="font-weight: 600; color: #dc3545;">Antivirus</div>
+                                    <div style="font-size: 12px; color: #666;">Amenazas detectadas</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ventana de CMD -->
+        <div class="window cmd-window" id="cmdWindow">
+            <div class="window-header">
+                <div class="window-title">Símbolo del sistema</div>
+                <div class="window-controls">
+                    <button class="window-control" onclick="minimizeWindow('cmdWindow')">−</button>
+                    <button class="window-control" onclick="maximizeWindow('cmdWindow')">□</button>
+                    <button class="window-control close" onclick="closeWindow('cmdWindow')">×</button>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="cmd-content" id="cmdContent">
+                    <div class="cmd-line">Microsoft Windows [Versión 10.0.19041.1052]</div>
+                    <div class="cmd-line">(c) Microsoft Corporation. Todos los derechos reservados.</div>
+                    <div class="cmd-line"></div>
+                    <div class="cmd-line"><span class="cmd-prompt">C:\Users\Estudiante></span><span id="cmdInput"></span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ventana de Panel de Control -->
+        <div class="window control-panel-window" id="controlPanelWindow">
+            <div class="window-header">
+                <div class="window-title">Panel de control</div>
+                <div class="window-controls">
+                    <button class="window-control" onclick="minimizeWindow('controlPanelWindow')">−</button>
+                    <button class="window-control" onclick="maximizeWindow('controlPanelWindow')">□</button>
+                    <button class="window-control close" onclick="closeWindow('controlPanelWindow')">×</button>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="control-panel-content">
+                    <div class="control-panel-header">
+                        <div class="control-panel-icon">⚙️</div>
+                        <div>
+                            <h1 style="margin: 0; font-size: 24px; font-weight: 600;">Panel de control</h1>
+                            <p style="margin: 4px 0 0 0; opacity: 0.9; font-size: 14px;">Ajustar la configuración del equipo</p>
+                        </div>
+                    </div>
+                    <div class="control-panel-body" id="controlPanelBody">
+                        <div class="control-category">
+                            <div class="category-header">🛡️ Sistema y seguridad</div>
+                            <div class="control-item" onclick="openSystemProperties()">
+                                <div class="control-icon">💻</div>
+                                <div class="control-details">
+                                    <div class="control-title">Sistema</div>
+                                    <div class="control-description">Ver información básica acerca del equipo</div>
+                                </div>
+                            </div>
+                            <div class="control-item" onclick="openSystemProperties()">
+                                <div class="control-icon">🔒</div>
+                                <div class="control-details">
+                                    <div class="control-title">Seguridad y mantenimiento</div>
+                                    <div class="control-description">Revisar el estado del equipo y resolver problemas</div>
+                                </div>
+                            </div>
+                            <div class="control-item" onclick="openSystemProperties()">
+                                <div class="control-icon">🔥</div>
+                                <div class="control-details">
+                                    <div class="control-title">Firewall de Windows Defender</div>
+                                    <div class="control-description">Comprobar el estado del firewall</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="control-category">
+                            <div class="category-header">📦 Programas</div>
+                            <div class="control-item" onclick="openPrograms()">
+                                <div class="control-icon">📦</div>
+                                <div class="control-details">
+                                    <div class="control-title">Programas y características</div>
+                                    <div class="control-description">Desinstalar o cambiar un programa</div>
+                                </div>
+                            </div>
+                            <div class="control-item" onclick="openPrograms()">
+                                <div class="control-icon">🔧</div>
+                                <div class="control-details">
+                                    <div class="control-title">Programas predeterminados</div>
+                                    <div class="control-description">Establecer programas predeterminados</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="control-category">
+                            <div class="category-header">🌐 Red e Internet</div>
+                            <div class="control-item" onclick="openNetworkSettings()">
+                                <div class="control-icon">🌐</div>
+                                <div class="control-details">
+                                    <div class="control-title">Centro de redes y recursos compartidos</div>
+                                    <div class="control-description">Ver el estado de la red y las tareas</div>
+                                </div>
+                            </div>
+                            <div class="control-item" onclick="openNetworkSettings()">
+                                <div class="control-icon">📶</div>
+                                <div class="control-details">
+                                    <div class="control-title">Opciones de Internet</div>
+                                    <div class="control-description">Configurar opciones de Internet y conexiones</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="control-category">
+                            <div class="category-header">🔧 Hardware y sonido</div>
+                            <div class="control-item" onclick="openDeviceManager()">
+                                <div class="control-icon">🔧</div>
+                                <div class="control-details">
+                                    <div class="control-title">Administrador de dispositivos</div>
+                                    <div class="control-description">Ver y administrar dispositivos de hardware</div>
+                                </div>
+                            </div>
+                            <div class="control-item" onclick="openDeviceManager()">
+                                <div class="control-icon">🔊</div>
+                                <div class="control-details">
+                                    <div class="control-title">Sonido</div>
+                                    <div class="control-description">Configurar dispositivos de sonido</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diálogo de instalación -->
+        <div class="installation-dialog" id="installDialog">
+            <div id="dialogContent">
+                <!-- El contenido se actualiza dinámicamente -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra de tareas -->
+    <div class="taskbar">
+        <button class="start-button">⊞</button>
+        <div class="taskbar-apps">
+            <button class="taskbar-app" onclick="openChrome()">🌐</button>
+            <button class="taskbar-app" onclick="openDefender()">🛡️</button>
+            <button class="taskbar-app" onclick="openCmd()">⚫</button>
+            <button class="taskbar-app" onclick="openControlPanel()">⚙️</button>
+        </div>
+        <div class="search-box">
+            <input type="text" placeholder="Escriba aquí para buscar" class="search-input">
+            <button class="search-button">🔍</button>
+        </div>
+        <div class="system-tray">
+            <span>🔊</span>
+            <span>📶</span>
+            <span>🔋</span>
+            <span id="clock">12:34</span>
+        </div>
+    </div>
+
+    <!-- Asistente Robot -->
+    <div class="robot-assistant">
+        <div class="robot-header">
+            <div class="robot-avatar">🤖</div>
+            <div>
+                <div style="font-weight: bold;">Asistente de Reparación</div>
+                <div style="font-size: 12px; opacity: 0.9;">TechBot v2.0</div>
+            </div>
+        </div>
+        <div class="robot-content" onclick="handleRobotClick()">
+            <div class="robot-message" id="robotMessage">
+                ¡Hola! Soy tu asistente de reparación TechBot. Necesito informarte sobre el estado crítico de este sistema operativo...
+            </div>
+            <div class="robot-task" id="robotTask" style="cursor: pointer; background: #e3f2fd;">
+                <strong>🔍 DIAGNÓSTICO INICIAL:</strong><br>
+                Haz clic en este mensaje para conocer los problemas detectados y comenzar la reparación.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        let currentTask = 1;
+        let draggedWindow = null;
+        let dragOffset = { x: 0, y: 0 };
+
+        // Estado del simulador
+        let simulatorPhase = 'introduction';
+        let installationStep = 'type'; // type, version, download, path, terms, install
+        
+        // Configuración de tareas y pasos
+        const tasks = {
+            introduction: {
+                name: "Diagnóstico del sistema",
+                explanation: "He detectado múltiples fallas críticas en tu sistema operativo que requieren atención inmediata:",
+                problems: [
+                    "🔴 Drivers desactualizados o corruptos que impiden el reconocimiento de dispositivos",
+                    "🔴 Presencia de malware y virus que comprometen la seguridad",
+                    "🔴 Archivos del sistema dañados que causan inestabilidad",
+                    "🔴 Configuraciones incorrectas que afectan el rendimiento"
+                ],
+                warning: "⚠️ ADVERTENCIA: Si no reparamos estos problemas en los próximos minutos, el sistema podría colapsar y perder todos los archivos importantes. ¡Debemos actuar ahora!"
+            },
+            1: {
+                name: "Reparar gestión de drivers",
+                explanation: "Los drivers son programas que permiten que Windows se comunique con el hardware. Cuando están dañados, los dispositivos no funcionan correctamente.",
+                steps: [
+                    {
+                        instruction: "Haz doble clic en el icono de Google Chrome en el escritorio",
+                        hint: "Chrome es el navegador web que usaremos para descargar los drivers actualizados."
+                    },
+                    {
+                        instruction: "En la barra de direcciones, escribe: www.controladores.com y presiona Enter",
+                        hint: "Esta es la página oficial donde descargaremos los controladores del sistema."
+                    },
+                    {
+                        instruction: "Selecciona 'Pack de Controladores Completo' de la lista de tipos de drivers",
+                        hint: "Este pack incluye todos los controladores necesarios para el sistema."
+                    },
+                    {
+                        instruction: "Elige la versión 'Driver Pack Universal v23.10.1' de la lista",
+                        hint: "Esta es la versión más estable y compatible con tu sistema operativo."
+                    },
+                    {
+                        instruction: "Haz clic en 'Descargar' para confirmar la descarga del controlador",
+                        hint: "Esto iniciará el proceso de descarga del archivo del controlador."
+                    },
+                    {
+                        instruction: "Selecciona la ruta de instalación: 'C:\\Program Files\\Drivers\\'",
+                        hint: "Esta es la ubicación estándar donde Windows busca los controladores."
+                    },
+                    {
+                        instruction: "Lee y acepta los términos y condiciones del acuerdo de licencia",
+                        hint: "Es importante leer los términos para entender los derechos y restricciones."
+                    },
+                    {
+                        instruction: "Haz clic en 'Instalar' y espera a que termine el proceso completo",
+                        hint: "La instalación reparará los drivers dañados y actualizará los obsoletos."
+                    }
+                ]
+            },
+            2: {
+                name: "Ejecutar Windows Defender",
+                explanation: "Windows Defender es el antivirus integrado de Windows. Necesitamos ejecutar un análisis completo para eliminar todo el malware detectado.",
+                steps: [
+                    {
+                        instruction: "Haz doble clic en el icono de Windows Defender en el escritorio",
+                        hint: "Windows Defender protege tu sistema contra virus y malware."
+                    },
+                    {
+                        instruction: "Haz clic en 'Iniciar examen completo' para comenzar el análisis profundo",
+                        hint: "El examen completo revisa todo el sistema en busca de amenazas ocultas."
+                    },
+                    {
+                        instruction: "Revisa las amenazas detectadas y confirma su eliminación",
+                        hint: "Windows Defender te mostrará cada amenaza encontrada para que decidas eliminarla."
+                    },
+                    {
+                        instruction: "Haz doble clic en 'Símbolo del sistema' para realizar limpieza adicional",
+                        hint: "Necesitamos usar comandos avanzados para completar la limpieza del sistema."
+                    },
+                    {
+                        instruction: "Escribe: cleanmgr /sagerun:1 y presiona Enter para limpiar archivos temporales",
+                        hint: "Este comando elimina archivos temporales y basura que pueden ralentizar el sistema."
+                    },
+                    {
+                        instruction: "Escribe: netsh wlan show profiles para verificar conexiones inalámbricas",
+                        hint: "Este comando muestra todas las redes WiFi guardadas en el sistema."
+                    },
+                    {
+                        instruction: "Escribe: netsh interface show interface para verificar conexiones de red",
+                        hint: "Este comando muestra el estado de todas las interfaces de red (ethernet y WiFi)."
+                    },
+                    {
+                        instruction: "Escribe: netsh winsock reset para reparar la conexión a internet",
+                        hint: "Este comando reinicia la configuración de red y repara problemas de conectividad."
+                    },
+                    {
+                        instruction: "Escribe: sfc /scannow para reparar archivos del sistema dañados",
+                        hint: "SFC verifica y repara automáticamente los archivos críticos del sistema operativo."
+                    }
+                ]
+            },
+            3: {
+                name: "Reparar archivos del sistema",
+                explanation: "Los archivos del sistema de Windows pueden corromperse. Usaremos herramientas especiales para verificar y reparar estos archivos críticos.",
+                steps: [
+                    {
+                        instruction: "Escribe el comando: sfc /scannow y presiona Enter",
+                        hint: "SFC (System File Checker) verifica y repara archivos del sistema dañados."
+                    },
+                    {
+                        instruction: "Escribe: DISM /Online /Cleanup-Image /RestoreHealth y presiona Enter",
+                        hint: "DISM repara la imagen del sistema Windows desde los servidores de Microsoft."
+                    }
+                ]
+            },
+            4: {
+                name: "Desinstalar programas que consumen recursos",
+                explanation: "Para completar la optimización, debemos eliminar programas innecesarios que están consumiendo recursos del sistema y ralentizando el equipo.",
+                steps: [
+                    {
+                        instruction: "Haz doble clic en 'Panel de control' en el escritorio",
+                        hint: "El Panel de control nos permite acceder a las herramientas de administración del sistema."
+                    },
+                    {
+                        instruction: "Haz clic en 'Programas y características' para ver la lista completa",
+                        hint: "Aquí veremos todos los programas con su tamaño y fecha de instalación."
+                    },
+                    {
+                        instruction: "Desinstala 'CryptoMiner Pro v2.1' - consume 45% de CPU",
+                        hint: "Este programa de minería está usando excesivos recursos del procesador."
+                    },
+                    {
+                        instruction: "Desinstala 'AdWare Toolbar Bundle' - consume 1.2 GB de RAM",
+                        hint: "Esta barra de herramientas publicitaria está ocupando mucha memoria."
+                    },
+                    {
+                        instruction: "Desinstala 'SystemSlower 3.0' - ralentiza el inicio del sistema",
+                        hint: "Este programa se ejecuta al inicio y hace que Windows arranque lentamente."
+                    },
+                    {
+                        instruction: "Desinstala 'FakeAntivirus Scanner' - programa malicioso detectado",
+                        hint: "Este falso antivirus puede comprometer la seguridad del sistema."
+                    },
+                    {
+                        instruction: "Confirma que todos los programas problemáticos han sido eliminados",
+                        hint: "Verifica que la lista ya no muestre los programas que acabas de desinstalar."
+                    }
+                ]
+            }
+        };
+
+        // Inicializar reloj
+        function updateClock() {
+            const now = new Date();
+            const time = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('clock').textContent = time;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Función para manejar clics en el robot
+        function handleRobotClick() {
+            if (simulatorPhase === 'introduction') {
+                showDiagnostic();
+            } else {
+                showCurrentStepHelp();
+            }
+        }
+
+        function showDiagnostic() {
+            const intro = tasks.introduction;
+            let problemsList = intro.problems.map(problem => `<div style="margin: 8px 0;">${problem}</div>`).join('');
+            
+            document.getElementById('robotMessage').innerHTML = `
+                <div style="margin-bottom: 12px;">${intro.explanation}</div>
+                ${problemsList}
+                <div style="margin-top: 12px; padding: 8px; background: #fff3cd; border-radius: 4px; font-weight: bold;">
+                    ${intro.warning}
+                </div>
+            `;
+            
+            document.getElementById('robotTask').innerHTML = `
+                <strong>🚀 ¿LISTO PARA COMENZAR?</strong><br>
+                Haz clic aquí para iniciar la primera tarea de reparación.
+            `;
+            
+            document.getElementById('robotTask').onclick = function() {
+                startTask(1);
+            };
+        }
+
+        function startTask(taskNumber) {
+            simulatorPhase = taskNumber;
+            currentTask = taskNumber;
+            currentStep = 1;
+            installationStep = 'type';
+            updateRobotMessage();
+        }
+
+        function showCurrentStepHelp() {
+            const task = tasks[currentTask];
+            if (task && task.steps && task.steps[currentStep - 1]) {
+                const step = task.steps[currentStep - 1];
+                document.getElementById('robotMessage').innerHTML = `
+                    <div style="margin-bottom: 8px;"><strong>💡 Ayuda adicional:</strong></div>
+                    <div style="margin-bottom: 8px;">${step.hint}</div>
+                    <div style="font-size: 12px; color: #666;">Haz clic nuevamente si necesitas más ayuda.</div>
+                `;
+            }
+        }
+
+        // Funciones de ventanas
+        function openChrome() {
+            document.getElementById('chromeWindow').classList.add('active');
+            if (simulatorPhase === 1 && currentStep === 1) {
+                nextStep();
+            }
+        }
+
+        function openDefender() {
+            document.getElementById('defenderWindow').classList.add('active');
+            if (simulatorPhase === 2 && currentStep === 1) {
+                nextStep();
+            }
+        }
+
+        function openCmd() {
+            document.getElementById('cmdWindow').classList.add('active');
+            if (simulatorPhase === 3 && currentStep === 1) {
+                nextStep();
+            } else if (simulatorPhase === 2 && currentStep === 4) {
+                nextStep();
+            }
+        }
+
+        function openControlPanel() {
+            document.getElementById('controlPanelWindow').classList.add('active');
+            if (simulatorPhase === 4 && currentStep === 1) {
+                nextStep();
+            }
+        }
+
+        function closeWindow(windowId) {
+            document.getElementById(windowId).classList.remove('active');
+        }
+
+        function minimizeWindow(windowId) {
+            document.getElementById(windowId).style.display = 'none';
+            setTimeout(() => {
+                document.getElementById(windowId).style.display = 'block';
+            }, 1000);
+        }
+
+        function maximizeWindow(windowId) {
+            const window = document.getElementById(windowId);
+            if (window.style.width === '100vw') {
+                window.style.width = '';
+                window.style.height = '';
+                window.style.left = '';
+                window.style.top = '';
+            } else {
+                window.style.width = '100vw';
+                window.style.height = 'calc(100vh - 48px)';
+                window.style.left = '0';
+                window.style.top = '0';
+            }
+        }
+
+        // Manejo de la barra de direcciones
+        function handleAddressBar(event) {
+            if (event.key === 'Enter') {
+                const url = event.target.value.toLowerCase();
+                if (url.includes('controladores.com') || url.includes('www.controladores.com')) {
+                    showDriversWebsite();
+                    if (simulatorPhase === 1 && currentStep === 2) {
+                        nextStep();
+                    }
+                }
+            }
+        }
+
+        function showDriversWebsite() {
+            document.getElementById('chromeContent').innerHTML = `
+                <div class="website-content">
+                    <h1>Controladores.com</h1>
+                    <p>Portal oficial de controladores y drivers</p>
+                    <div style="margin: 40px 0;">
+                        <h3>Tipos de controladores disponibles:</h3>
+                        <div class="driver-grid">
+                            <button class="download-button" onclick="selectDriverType('complete')" style="background: #0078d4;">
+                                📦 Pack de Controladores Completo
+                            </button>
+                            <button class="download-button" onclick="selectDriverType('audio')" style="background: #666;">
+                                🔊 Controladores de Audio
+                            </button>
+                            <button class="download-button" onclick="selectDriverType('video')" style="background: #666;">
+                                🎮 Controladores de Video
+                            </button>
+                            <button class="download-button" onclick="selectDriverType('network')" style="background: #666;">
+                                🌐 Controladores de Red
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectDriverType(type) {
+            if (type === 'complete' && simulatorPhase === 1 && currentStep === 3) {
+                nextStep();
+                showDriverVersions();
+            } else if (type !== 'complete') {
+                alert('Por favor, selecciona "Pack de Controladores Completo" como indica el asistente.');
+            }
+        }
+
+        function showDriverVersions() {
+            document.getElementById('chromeContent').innerHTML = `
+                <div class="website-content">
+                    <h2>Pack de Controladores Completo Disponible</h2>
+                    <div class="version-list">
+                        <h3>Selecciona la versión del pack de controladores:</h3>
+                        <div class="version-item" onclick="selectVersion('old')">
+                            <div>
+                                <strong>Driver Pack Universal v22.8.5</strong><br>
+                                <small>Compatible con Windows 10 - Tamaño: 1.2 GB - Versión anterior</small>
+                            </div>
+                            <button class="download-button" style="margin: 0; padding: 8px 16px;">Seleccionar</button>
+                        </div>
+                        <div class="version-item recommended" onclick="selectVersion('universal')">
+                            <div>
+                                <strong>Driver Pack Universal v23.10.1</strong> ⭐ RECOMENDADO<br>
+                                <small>Compatible con Windows 10/11 - Tamaño: 1.8 GB - Incluye todos los drivers</small>
+                            </div>
+                            <button class="download-button" style="margin: 0; padding: 8px 16px; background: #4caf50;">Seleccionar</button>
+                        </div>
+                        <div class="version-item" onclick="selectVersion('beta')">
+                            <div>
+                                <strong>Driver Pack Universal v24.1.0 Beta</strong><br>
+                                <small>Compatible con Windows 11 - Tamaño: 2.1 GB - Versión experimental</small>
+                            </div>
+                            <button class="download-button" style="margin: 0; padding: 8px 16px;">Seleccionar</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectVersion(version) {
+            if (version === 'universal' && simulatorPhase === 1 && currentStep === 4) {
+                nextStep();
+                showDownloadConfirmation();
+            } else if (version !== 'universal') {
+                alert('Por favor, selecciona "Driver Pack Universal v23.10.1" como recomienda el asistente.');
+            }
+        }
+
+        function showDownloadConfirmation() {
+            document.getElementById('chromeContent').innerHTML = `
+                <div class="website-content">
+                    <h2>Confirmar Descarga</h2>
+                    <div class="version-list">
+                        <h3>Detalles del archivo seleccionado:</h3>
+                        <div style="background: #e8f5e8; padding: 20px; border-radius: 8px; text-align: left;">
+                            <p><strong>Nombre:</strong> Driver Pack Universal</p>
+                            <p><strong>Versión:</strong> v23.10.1</p>
+                            <p><strong>Tamaño:</strong> 1.8 GB</p>
+                            <p><strong>Compatibilidad:</strong> Windows 10/11</p>
+                            <p><strong>Fecha:</strong> 15 de Octubre, 2023</p>
+                            <p><strong>Incluye:</strong> Audio, Video, Red, USB, Bluetooth, Chipset</p>
+                            <p><strong>Certificado:</strong> ✅ Firmado digitalmente por Microsoft</p>
+                        </div>
+                        <div style="margin: 20px 0;">
+                            <button class="download-button" onclick="confirmDownload()" style="background: #4caf50; font-size: 18px; padding: 16px 32px;">
+                                📥 Descargar Pack Completo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function confirmDownload() {
+            if (simulatorPhase === 1 && currentStep === 5) {
+                nextStep();
+                setTimeout(() => {
+                    showPathSelection();
+                }, 1000);
+            }
+        }
+
+        function showPathSelection() {
+            document.getElementById('dialogContent').innerHTML = `
+                <h3>Seleccionar ubicación de instalación</h3>
+                <p>Elige dónde instalar los controladores de audio:</p>
+                <div class="path-selector">
+                    <div class="path-option" onclick="selectPath('program')">
+                        <input type="radio" name="path" value="program" style="margin-right: 8px;">
+                        <div>
+                            <strong>C:\\Program Files\\Drivers\\</strong><br>
+                            <small>Ubicación estándar recomendada por Windows</small>
+                        </div>
+                    </div>
+                    <div class="path-option recommended" onclick="selectPath('recommended')">
+                        <input type="radio" name="path" value="recommended" style="margin-right: 8px;" checked>
+                        <div>
+                            <strong>C:\\Program Files\\Drivers\\</strong> ⭐ RECOMENDADO<br>
+                            <small>Ruta optimizada para mejor rendimiento</small>
+                        </div>
+                    </div>
+                    <div class="path-option" onclick="selectPath('system')">
+                        <input type="radio" name="path" value="system" style="margin-right: 8px;">
+                        <div>
+                            <strong>C:\\Windows\\System32\\drivers\\</strong><br>
+                            <small>Ubicación del sistema (avanzado)</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="dialog-buttons">
+                    <button class="dialog-button" onclick="cancelInstall()">Cancelar</button>
+                    <button class="dialog-button primary" onclick="confirmPath()">Continuar</button>
+                </div>
+            `;
+            document.getElementById('installDialog').style.display = 'block';
+        }
+
+        function selectPath(path) {
+            document.querySelectorAll('input[name="path"]').forEach(radio => {
+                radio.checked = false;
+            });
+            document.querySelector(`input[value="${path}"]`).checked = true;
+        }
+
+        function confirmPath() {
+            const selectedPath = document.querySelector('input[name="path"]:checked');
+            if (!selectedPath) {
+                alert('Por favor, selecciona una ruta de instalación.');
+                return;
+            }
+            
+            if (simulatorPhase === 1 && currentStep === 6) {
+                nextStep();
+                showTermsAndConditions();
+            }
+        }
+
+        function showTermsAndConditions() {
+            document.getElementById('dialogContent').innerHTML = `
+                <h3>Acuerdo de Licencia de Software</h3>
+                <div class="terms-content">
+                    <h4>TÉRMINOS Y CONDICIONES DE USO</h4>
+                    <p><strong>1. ACEPTACIÓN DE TÉRMINOS</strong></p>
+                    <p>Al instalar este software, usted acepta estar sujeto a los términos y condiciones de este acuerdo.</p>
+                    
+                    <p><strong>2. LICENCIA DE USO</strong></p>
+                    <p>Se le otorga una licencia limitada, no exclusiva e intransferible para usar este software en un solo equipo.</p>
+                    
+                    <p><strong>3. RESTRICCIONES</strong></p>
+                    <p>No puede modificar, descompilar, realizar ingeniería inversa o distribuir este software.</p>
+                    
+                    <p><strong>4. GARANTÍA</strong></p>
+                    <p>Este software se proporciona "tal como está" sin garantías de ningún tipo.</p>
+                    
+                    <p><strong>5. LIMITACIÓN DE RESPONSABILIDAD</strong></p>
+                    <p>El fabricante no será responsable de daños directos, indirectos o consecuentes.</p>
+                    
+                    <p><strong>6. PRIVACIDAD</strong></p>
+                    <p>Este software puede recopilar información técnica básica para mejorar la compatibilidad.</p>
+                </div>
+                <label style="display: flex; align-items: center; margin: 16px 0;">
+                    <input type="checkbox" id="acceptTerms" style="margin-right: 8px;">
+                    <span>He leído y acepto los términos y condiciones del acuerdo de licencia</span>
+                </label>
+                <div class="dialog-buttons">
+                    <button class="dialog-button" onclick="cancelInstall()">Rechazar</button>
+                    <button class="dialog-button primary" onclick="acceptTerms()">Aceptar e Instalar</button>
+                </div>
+            `;
+        }
+
+        function acceptTerms() {
+            const acceptCheckbox = document.getElementById('acceptTerms');
+            if (!acceptCheckbox.checked) {
+                alert('Debe aceptar los términos y condiciones para continuar.');
+                return;
+            }
+
+            if (simulatorPhase === 1 && currentStep === 7) {
+                nextStep();
+                startInstallation();
+            }
+        }
+
+        function startInstallation() {
+            document.getElementById('dialogContent').innerHTML = `
+                <h3>Instalando Pack de Controladores Universal</h3>
+                <p>Por favor espere mientras se instalan todos los controladores...</p>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="installProgressFill"></div>
+                </div>
+                <div id="installStatus" style="margin: 16px 0; font-size: 14px; color: #666;">
+                    Preparando instalación...
+                </div>
+            `;
+
+            let progress = 0;
+            const statusMessages = [
+                "Preparando instalación...",
+                "Extrayendo archivos del pack...",
+                "Instalando controladores de audio...",
+                "Instalando controladores de video...",
+                "Instalando controladores de red...",
+                "Instalando controladores USB...",
+                "Configurando dispositivos Bluetooth...",
+                "Actualizando controladores de chipset...",
+                "Registrando componentes del sistema...",
+                "Finalizando instalación...",
+                "¡Instalación completada exitosamente!"
+            ];
+
+            const interval = setInterval(() => {
+                progress += 9.1; // Para llegar a 100% en 11 pasos
+                document.getElementById('installProgressFill').style.width = progress + '%';
+                
+                const statusIndex = Math.floor(progress / 9.1);
+                if (statusIndex >= 0 && statusIndex < statusMessages.length) {
+                    document.getElementById('installStatus').textContent = statusMessages[statusIndex];
+                }
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        document.getElementById('installDialog').style.display = 'none';
+                        if (simulatorPhase === 1 && currentStep === 8) {
+                            completeTask();
+                        }
+                    }, 2000);
+                }
+            }, 400);
+        }
+
+        function cancelInstall() {
+            document.getElementById('installDialog').style.display = 'none';
+        }
+
+        // Windows Defender
+        function startDefenderScan() {
+            if (simulatorPhase === 2 && currentStep === 2) {
+                nextStep();
+            }
+
+            document.getElementById('defenderProgress').style.display = 'block';
+            let progress = 0;
+            const threats = [
+                { name: "Trojan.Win32.Malware.exe", location: "C:\\Users\\Public\\Downloads\\", severity: "Alta" },
+                { name: "Adware.Generic.Browser", location: "C:\\Program Files\\BrowserHelper\\", severity: "Media" },
+                { name: "PUP.Optional.Toolbar", location: "C:\\Users\\AppData\\Local\\Temp\\", severity: "Baja" },
+                { name: "Spyware.KeyLogger.dll", location: "C:\\Windows\\System32\\", severity: "Crítica" },
+                { name: "Rootkit.Boot.Sector", location: "Sector de arranque", severity: "Crítica" }
+            ];
+
+            const interval = setInterval(() => {
+                progress += 2;
+                document.getElementById('defenderProgressFill').style.width = progress + '%';
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    showThreatsDetected(threats);
+                }
+            }, 150);
+        }
+
+        function showThreatsDetected(threats) {
+            let threatsList = threats.map((threat, index) => `
+                <div id="threat-${index}" style="border: 1px solid #ff6b6b; background: #ffe6e6; padding: 12px; margin: 8px 0; border-radius: 4px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <strong style="color: #d63031;">${threat.name}</strong><br>
+                            <small>Ubicación: ${threat.location}</small><br>
+                            <small>Severidad: <span style="color: ${threat.severity === 'Crítica' ? '#d63031' : threat.severity === 'Alta' ? '#e17055' : '#fdcb6e'}">${threat.severity}</span></small>
+                        </div>
+                        <button class="scan-button" onclick="eliminateThreat(${index})" style="background: #d63031; margin: 0;">
+                            🗑️ Eliminar
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('threatsList').innerHTML = `
+                <h3>⚠️ Amenazas detectadas (${threats.length})</h3>
+                <p>Se han encontrado las siguientes amenazas:</p>
+                <div style="margin: 16px 0; text-align: center;">
+                    <button class="scan-button" onclick="eliminateAllThreats()" style="background: #d63031; font-size: 16px; padding: 12px 24px;">
+                        🗑️ Eliminar Todas las Amenazas
+                    </button>
+                </div>
+                <p style="font-size: 13px; color: #666;">O elimina cada amenaza individualmente:</p>
+                ${threatsList}
+            `;
+            document.getElementById('threatsList').style.display = 'block';
+        }
+
+        let eliminatedThreats = 0;
+        
+        function eliminateAllThreats() {
+            // Eliminar todas las amenazas de una vez
+            for (let i = 0; i < 5; i++) {
+                const threatElement = document.getElementById(`threat-${i}`);
+                if (threatElement) {
+                    threatElement.style.background = '#d4edda';
+                    threatElement.style.borderColor = '#c3e6cb';
+                    threatElement.innerHTML = threatElement.innerHTML.replace('🗑️ Eliminar', '✅ Eliminada');
+                    const button = threatElement.querySelector('button');
+                    if (button) {
+                        button.disabled = true;
+                        button.style.background = '#28a745';
+                    }
+                }
+            }
+            
+            eliminatedThreats = 5;
+            
+            setTimeout(() => {
+                document.getElementById('defenderResult').innerHTML = `
+                    <div class="success-message">
+                        ✅ Examen completado exitosamente. Se eliminaron todas las amenazas (5) del sistema.
+                        El sistema está ahora protegido y seguro.
+                    </div>
+                `;
+                document.getElementById('defenderResult').style.display = 'block';
+                
+                if (simulatorPhase === 2 && currentStep === 3) {
+                    setTimeout(() => {
+                        nextStep(); // Pasar al paso 4 (abrir CMD)
+                    }, 2000);
+                }
+            }, 1000);
+        }
+        
+        function eliminateThreat(index) {
+            const threatElement = document.getElementById(`threat-${index}`);
+            if (threatElement && !threatElement.innerHTML.includes('✅ Eliminada')) {
+                threatElement.style.background = '#d4edda';
+                threatElement.style.borderColor = '#c3e6cb';
+                threatElement.innerHTML = threatElement.innerHTML.replace('🗑️ Eliminar', '✅ Eliminada');
+                const button = threatElement.querySelector('button');
+                if (button) {
+                    button.disabled = true;
+                    button.style.background = '#28a745';
+                }
+                eliminatedThreats++;
+                
+                if (eliminatedThreats >= 5) {
+                    setTimeout(() => {
+                        document.getElementById('defenderResult').innerHTML = `
+                            <div class="success-message">
+                                ✅ Examen completado exitosamente. Se eliminaron todas las amenazas (5) del sistema.
+                                El sistema está ahora protegido y seguro.
+                            </div>
+                        `;
+                        document.getElementById('defenderResult').style.display = 'block';
+                        
+                        if (simulatorPhase === 2 && currentStep === 3) {
+                            setTimeout(() => {
+                                nextStep(); // Pasar al paso 4 (abrir CMD)
+                            }, 2000);
+                        }
+                    }, 1000);
+                }
+            }
+        }
+
+        // Funciones del sistema de pasos
+        function nextStep() {
+            currentStep++;
+            updateRobotMessage();
+        }
+
+        function completeTask() {
+            simulatorPhase++;
+            currentTask = simulatorPhase;
+            currentStep = 1;
+            
+            if (simulatorPhase > 4) {
+                simulatorPhase = 'completed';
+                document.getElementById('robotMessage').innerHTML = `
+                    🎉 ¡Felicitaciones! Has completado exitosamente la reparación del sistema operativo. 
+                    <br><br>
+                    <strong>Resumen de tareas completadas:</strong><br>
+                    ✅ Drivers actualizados y reparados<br>
+                    ✅ Malware eliminado completamente<br>
+                    ✅ Archivos del sistema restaurados<br>
+                    ✅ Programas problemáticos desinstalados<br>
+                    <br>
+                    El sistema ahora funciona de manera óptima y segura.
+                `;
+                document.getElementById('robotTask').innerHTML = `
+                    <strong style="color: #107c10;">🏆 ¡FELICITACIONES!</strong><br>
+                    Has completado la reparación del sistema operativo exitosamente.
+                `;
+                document.getElementById('robotTask').style.background = '#d4edda';
+                document.getElementById('robotTask').style.borderColor = '#c3e6cb';
+            } else {
+                updateRobotMessage();
+            }
+        }
+
+        function updateRobotMessage() {
+            const task = tasks[simulatorPhase];
+            if (!task) return;
+
+            document.getElementById('robotMessage').innerHTML = `
+                <div style="margin-bottom: 8px;"><strong>${task.name}</strong></div>
+                <div style="margin-bottom: 12px; font-size: 13px; color: #555;">${task.explanation}</div>
+            `;
+            
+            if (currentStep <= task.steps.length) {
+                const step = task.steps[currentStep - 1];
+                document.getElementById('robotTask').innerHTML = `
+                    <strong>Paso ${currentStep} de ${task.steps.length}:</strong><br>
+                    ${step.instruction}
+                `;
+                document.getElementById('robotTask').style.background = '#f0f8ff';
+                document.getElementById('robotTask').style.cursor = 'pointer';
+            }
+        }
+
+        // Variables para el control de programas
+        let selectedProgram = null;
+        let uninstalledPrograms = [];
+        
+        const problematicPrograms = [
+            'CryptoMiner Pro v2.1',
+            'AdWare Toolbar Bundle', 
+            'SystemSlower 3.0',
+            'FakeAntivirus Scanner'
+        ];
+
+        // Funciones adicionales para CMD y Panel de Control
+        function openSystemProperties() {
+            alert('Sistema: Información del equipo mostrada correctamente');
+        }
+
+        function openDeviceManager() {
+            alert('Administrador de dispositivos: Todos los dispositivos funcionan correctamente');
+        }
+
+        function openNetworkSettings() {
+            alert('Red e Internet: Conexión estable y segura');
+        }
+
+        function openPrograms() {
+            if (simulatorPhase === 4 && currentStep === 2) {
+                nextStep(); // Advance to step 3 when opening Programs
+            }
+            showProgramsList();
+        }
+
+        function showProgramsList() {
+            document.getElementById('controlPanelBody').innerHTML = `
+                <div style="margin-bottom: 16px;">
+                    <button onclick="goBackToControlPanel()" style="background: #6c757d; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">
+                        ← Volver al Panel de control
+                    </button>
+                </div>
+                
+                <h2 style="margin: 0 0 16px 0; color: #333;">Programas y características</h2>
+                <p style="color: #666; margin-bottom: 16px;">Para desinstalar un programa, selecciónelo de la lista y haga clic en Desinstalar.</p>
+                
+                <div class="programs-toolbar">
+                    <button class="toolbar-button uninstall" onclick="uninstallSelected()" id="uninstallBtn" disabled>
+                        Desinstalar
+                    </button>
+                    <button class="toolbar-button" onclick="changeProgram()">
+                        Cambiar
+                    </button>
+                    <button class="toolbar-button" onclick="repairProgram()">
+                        Reparar
+                    </button>
+                    <span style="margin-left: auto; font-size: 12px; color: #666;">
+                        ${getInstalledProgramsCount()} programas instalados
+                    </span>
+                </div>
+                
+                <div class="programs-list">
+                    <div class="programs-header">
+                        <div>Nombre</div>
+                        <div>Editor</div>
+                        <div>Tamaño</div>
+                        <div>Fecha de instalación</div>
+                    </div>
+                    ${generateProgramsList()}
+                </div>
+            `;
+        }
+
+        function generateProgramsList() {
+            const programs = [
+                { name: 'Microsoft Office 365', publisher: 'Microsoft Corporation', size: '3.2 GB', date: '15/10/2023', safe: true },
+                { name: 'Google Chrome', publisher: 'Google LLC', size: '245 MB', date: '12/10/2023', safe: true },
+                { name: 'CryptoMiner Pro v2.1', publisher: 'Unknown Publisher', size: '156 MB', date: '08/11/2023', safe: false, warning: 'Consume 45% de CPU' },
+                { name: 'Windows Media Player', publisher: 'Microsoft Corporation', size: '89 MB', date: '01/10/2023', safe: true },
+                { name: 'AdWare Toolbar Bundle', publisher: 'Suspicious Software Inc.', size: '1.2 GB', date: '10/11/2023', safe: false, warning: 'Consume 1.2 GB de RAM' },
+                { name: 'Adobe Acrobat Reader DC', publisher: 'Adobe Inc.', size: '456 MB', date: '20/09/2023', safe: true },
+                { name: 'SystemSlower 3.0', publisher: 'MaliciousCorp', size: '78 MB', date: '09/11/2023', safe: false, warning: 'Ralentiza el inicio del sistema' },
+                { name: 'VLC Media Player', publisher: 'VideoLAN', size: '123 MB', date: '25/09/2023', safe: true },
+                { name: 'FakeAntivirus Scanner', publisher: 'Fake Security Ltd.', size: '234 MB', date: '11/11/2023', safe: false, warning: 'Programa malicioso detectado' },
+                { name: 'Notepad++', publisher: 'Notepad++ Team', size: '45 MB', date: '18/09/2023', safe: true },
+                { name: '7-Zip', publisher: '7-Zip', size: '67 MB', date: '22/09/2023', safe: true },
+                { name: 'Skype', publisher: 'Microsoft Corporation', size: '189 MB', date: '05/10/2023', safe: true }
+            ];
+
+            return programs.filter(program => !uninstalledPrograms.includes(program.name))
+                          .map((program, index) => {
+                const isProblematic = !program.safe;
+                const warningClass = isProblematic ? (program.warning.includes('malicioso') ? 'resource-critical' : 'resource-warning') : '';
+                
+                return `
+                    <div class="program-item" onclick="selectProgram('${program.name}', ${index})" id="program-${index}">
+                        <div>
+                            <div class="program-name">${program.name}</div>
+                            ${isProblematic ? `<div class="${warningClass}">⚠️ ${program.warning}</div>` : ''}
+                        </div>
+                        <div class="program-publisher">${program.publisher}</div>
+                        <div class="program-size">${program.size}</div>
+                        <div class="program-date">${program.date}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getInstalledProgramsCount() {
+            return 12 - uninstalledPrograms.length;
+        }
+
+        function selectProgram(programName, index) {
+            // Deseleccionar programa anterior
+            document.querySelectorAll('.program-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            
+            // Seleccionar nuevo programa
+            const programElement = document.getElementById(`program-${index}`);
+            if (programElement) {
+                programElement.classList.add('selected');
+                selectedProgram = programName;
+                document.getElementById('uninstallBtn').disabled = false;
+            }
+        }
+
+        function uninstallSelected() {
+            if (!selectedProgram) return;
+            
+            if (problematicPrograms.includes(selectedProgram)) {
+                // Es un programa problemático que debemos desinstalar
+                showUninstallDialog(selectedProgram);
+            } else {
+                // Es un programa seguro
+                alert(`No es recomendable desinstalar "${selectedProgram}" ya que es un programa seguro y necesario para el sistema.`);
+            }
+        }
+
+        function showUninstallDialog(programName) {
+            document.getElementById('dialogContent').innerHTML = `
+                <h3>Desinstalar programa</h3>
+                <p>¿Está seguro de que desea desinstalar <strong>${programName}</strong>?</p>
+                <div style="background: #fff3cd; border: 1px solid #ffeaa7; padding: 12px; border-radius: 4px; margin: 16px 0;">
+                    <strong>⚠️ Advertencia:</strong> Este programa está consumiendo recursos excesivos del sistema y debe ser eliminado.
+                </div>
+                <div class="dialog-buttons">
+                    <button class="dialog-button" onclick="cancelUninstall()">Cancelar</button>
+                    <button class="dialog-button primary" onclick="confirmUninstall('${programName}')">Sí, desinstalar</button>
+                </div>
+            `;
+            document.getElementById('installDialog').style.display = 'block';
+        }
+
+        function confirmUninstall(programName) {
+            document.getElementById('dialogContent').innerHTML = `
+                <h3>Desinstalando ${programName}</h3>
+                <p>Por favor espere mientras se desinstala el programa...</p>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="uninstallProgressFill"></div>
+                </div>
+                <div id="uninstallStatus" style="margin: 16px 0; font-size: 14px; color: #666;">
+                    Preparando desinstalación...
+                </div>
+            `;
+
+            let progress = 0;
+            const statusMessages = [
+                "Preparando desinstalación...",
+                "Cerrando procesos del programa...",
+                "Eliminando archivos del programa...",
+                "Limpiando entradas del registro...",
+                "Liberando recursos del sistema...",
+                "¡Desinstalación completada!"
+            ];
+
+            const interval = setInterval(() => {
+                progress += 16.67; // Para llegar a 100% en 6 pasos
+                document.getElementById('uninstallProgressFill').style.width = progress + '%';
+                
+                const statusIndex = Math.floor(progress / 16.67);
+                if (statusIndex >= 0 && statusIndex < statusMessages.length) {
+                    document.getElementById('uninstallStatus').textContent = statusMessages[statusIndex];
+                }
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        uninstalledPrograms.push(programName);
+                        document.getElementById('installDialog').style.display = 'none';
+                        
+                        // Verificar progreso de la tarea
+                        checkUninstallProgress(programName);
+                        
+                        // Actualizar la lista
+                        showProgramsList();
+                        
+                        // Mostrar mensaje de éxito
+                        setTimeout(() => {
+                            alert(`✅ ${programName} ha sido desinstalado exitosamente. Los recursos del sistema han sido liberados.`);
+                        }, 500);
+                    }, 1000);
+                }
+            }, 300);
+        }
+
+        function checkUninstallProgress(programName) {
+            const stepMap = {
+                'CryptoMiner Pro v2.1': 3,
+                'AdWare Toolbar Bundle': 4,
+                'SystemSlower 3.0': 5,
+                'FakeAntivirus Scanner': 6
+            };
+            
+            const expectedStep = stepMap[programName];
+            if (simulatorPhase === 4 && currentStep === expectedStep) {
+                nextStep();
+            }
+            
+            // Si hemos desinstalado todos los programas problemáticos
+            if (uninstalledPrograms.length === 4 && simulatorPhase === 4 && currentStep === 7) {
+                setTimeout(() => {
+                    completeTask();
+                }, 2000);
+            }
+        }
+
+        function cancelUninstall() {
+            document.getElementById('installDialog').style.display = 'none';
+        }
+
+        function changeProgram() {
+            if (!selectedProgram) {
+                alert('Seleccione un programa de la lista primero.');
+                return;
+            }
+            alert('Función de cambio no disponible para este programa.');
+        }
+
+        function repairProgram() {
+            if (!selectedProgram) {
+                alert('Seleccione un programa de la lista primero.');
+                return;
+            }
+            alert('Función de reparación no disponible para este programa.');
+        }
+
+        function goBackToControlPanel() {
+            document.getElementById('controlPanelBody').innerHTML = `
+                <div class="control-category">
+                    <div class="category-header">🛡️ Sistema y seguridad</div>
+                    <div class="control-item" onclick="openSystemProperties()">
+                        <div class="control-icon">💻</div>
+                        <div class="control-details">
+                            <div class="control-title">Sistema</div>
+                            <div class="control-description">Ver información básica acerca del equipo</div>
+                        </div>
+                    </div>
+                    <div class="control-item" onclick="openSystemProperties()">
+                        <div class="control-icon">🔒</div>
+                        <div class="control-details">
+                            <div class="control-title">Seguridad y mantenimiento</div>
+                            <div class="control-description">Revisar el estado del equipo y resolver problemas</div>
+                        </div>
+                    </div>
+                    <div class="control-item" onclick="openSystemProperties()">
+                        <div class="control-icon">🔥</div>
+                        <div class="control-details">
+                            <div class="control-title">Firewall de Windows Defender</div>
+                            <div class="control-description">Comprobar el estado del firewall</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-category">
+                    <div class="category-header">📦 Programas</div>
+                    <div class="control-item" onclick="openPrograms()">
+                        <div class="control-icon">📦</div>
+                        <div class="control-details">
+                            <div class="control-title">Programas y características</div>
+                            <div class="control-description">Desinstalar o cambiar un programa</div>
+                        </div>
+                    </div>
+                    <div class="control-item" onclick="openPrograms()">
+                        <div class="control-icon">🔧</div>
+                        <div class="control-details">
+                            <div class="control-title">Programas predeterminados</div>
+                            <div class="control-description">Establecer programas predeterminados</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-category">
+                    <div class="category-header">🌐 Red e Internet</div>
+                    <div class="control-item" onclick="openNetworkSettings()">
+                        <div class="control-icon">🌐</div>
+                        <div class="control-details">
+                            <div class="control-title">Centro de redes y recursos compartidos</div>
+                            <div class="control-description">Ver el estado de la red y las tareas</div>
+                        </div>
+                    </div>
+                    <div class="control-item" onclick="openNetworkSettings()">
+                        <div class="control-icon">📶</div>
+                        <div class="control-details">
+                            <div class="control-title">Opciones de Internet</div>
+                            <div class="control-description">Configurar opciones de Internet y conexiones</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-category">
+                    <div class="category-header">🔧 Hardware y sonido</div>
+                    <div class="control-item" onclick="openDeviceManager()">
+                        <div class="control-icon">🔧</div>
+                        <div class="control-details">
+                            <div class="control-title">Administrador de dispositivos</div>
+                            <div class="control-description">Ver y administrar dispositivos de hardware</div>
+                        </div>
+                    </div>
+                    <div class="control-item" onclick="openDeviceManager()">
+                        <div class="control-icon">🔊</div>
+                        <div class="control-details">
+                            <div class="control-title">Sonido</div>
+                            <div class="control-description">Configurar dispositivos de sonido</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Arrastrar ventanas
+        document.addEventListener('mousedown', function(e) {
+            // Verificar si el clic es en el header de la ventana o en el título
+            if (e.target.classList.contains('window-header') || 
+                e.target.classList.contains('window-title') ||
+                (e.target.parentElement && e.target.parentElement.classList.contains('window-header'))) {
+                
+                // Encontrar la ventana padre
+                let windowElement = e.target;
+                while (windowElement && !windowElement.classList.contains('window')) {
+                    windowElement = windowElement.parentElement;
+                }
+                
+                if (windowElement) {
+                    draggedWindow = windowElement;
+                    const rect = draggedWindow.getBoundingClientRect();
+                    dragOffset.x = e.clientX - rect.left;
+                    dragOffset.y = e.clientY - rect.top;
+                    
+                    // Prevenir selección de texto
+                    e.preventDefault();
+                    
+                    // Cambiar cursor
+                    document.body.style.cursor = 'move';
+                    draggedWindow.style.zIndex = '1000';
+                }
+            }
+        });
+
+        document.addEventListener('mousemove', function(e) {
+            if (draggedWindow) {
+                e.preventDefault();
+                const newX = e.clientX - dragOffset.x;
+                const newY = e.clientY - dragOffset.y;
+                
+                // Limitar el movimiento dentro de la pantalla
+                const maxX = window.innerWidth - draggedWindow.offsetWidth;
+                const maxY = window.innerHeight - draggedWindow.offsetHeight - 48; // 48px para la taskbar
+                
+                draggedWindow.style.left = Math.max(0, Math.min(newX, maxX)) + 'px';
+                draggedWindow.style.top = Math.max(0, Math.min(newY, maxY)) + 'px';
+            }
+        });
+
+        document.addEventListener('mouseup', function() {
+            if (draggedWindow) {
+                document.body.style.cursor = 'default';
+                draggedWindow.style.zIndex = '100';
+                draggedWindow = null;
+            }
+        });
+
+        // Simular comandos CMD
+        document.addEventListener('keydown', function(e) {
+            if (document.getElementById('cmdWindow').classList.contains('active')) {
+                if (e.key === 'Enter') {
+                    const input = document.getElementById('cmdInput').textContent.toLowerCase().trim();
+                    
+                    if (input === '') return;
+                    
+                    // Agregar el comando ejecutado al historial
+                    const cmdContent = document.getElementById('cmdContent');
+                    const currentPrompt = cmdContent.querySelector('.cmd-line:last-child');
+                    if (currentPrompt) {
+                        currentPrompt.innerHTML = `<span class="cmd-prompt">C:\\Users\\Estudiante></span>${document.getElementById('cmdInput').textContent}`;
+                    }
+                    
+                    // Comandos de la tarea 2 (Windows Defender + CMD)
+                    if (input.includes('cleanmgr') && simulatorPhase === 2 && currentStep === 5) {
+                        simulateCleanmgr();
+                        setTimeout(() => nextStep(), 1000);
+                    } else if ((input.includes('netsh wlan show profiles') || input.includes('netsh wlan show')) && simulatorPhase === 2 && currentStep === 6) {
+                        simulateWlanProfiles();
+                        setTimeout(() => nextStep(), 1000);
+                    } else if ((input.includes('netsh interface show interface') || input.includes('netsh interface show')) && simulatorPhase === 2 && currentStep === 7) {
+                        simulateNetworkInterfaces();
+                        setTimeout(() => nextStep(), 1000);
+                    } else if ((input.includes('netsh winsock reset') || input.includes('winsock reset')) && simulatorPhase === 2 && currentStep === 8) {
+                        simulateWinsockReset();
+                        setTimeout(() => nextStep(), 1000);
+                    } else if (input.includes('sfc /scannow') && simulatorPhase === 2 && currentStep === 9) {
+                        simulateSfcScan();
+                        setTimeout(() => completeTask(), 1000);
+                    }
+                    // Comandos de la tarea 3 (Reparar archivos del sistema)
+                    else if (input.includes('sfc /scannow') && simulatorPhase === 3 && currentStep === 1) {
+                        simulateSfcScan();
+                        setTimeout(() => nextStep(), 1000);
+                    } else if (input.includes('dism')) {
+                        simulateDismCommand();
+                        if (simulatorPhase === 3 && currentStep === 2) {
+                            setTimeout(() => completeTask(), 1000);
+                        }
+                    } 
+                    // Comandos generales que funcionan en cualquier momento
+                    else if (input.includes('cleanmgr')) {
+                        simulateCleanmgr();
+                    } else if (input.includes('netsh wlan show profiles') || input.includes('netsh wlan show')) {
+                        simulateWlanProfiles();
+                    } else if (input.includes('netsh interface show interface') || input.includes('netsh interface show')) {
+                        simulateNetworkInterfaces();
+                    } else if (input.includes('netsh winsock reset') || input.includes('winsock reset')) {
+                        simulateWinsockReset();
+                    } else if (input.includes('sfc /scannow') || input.includes('sfc')) {
+                        simulateSfcScan();
+                    } else if (input.includes('dism')) {
+                        simulateDismCommand();
+                    } else if (input.includes('ipconfig')) {
+                        simulateIpconfig();
+                    } else if (input.includes('ping')) {
+                        simulatePing();
+                    } else if (input.includes('dir')) {
+                        simulateDir();
+                    } else if (input.includes('help')) {
+                        simulateHelp();
+                    } else {
+                        // Comando no reconocido
+                        cmdContent.innerHTML += `<div class="cmd-line cmd-error">'${document.getElementById('cmdInput').textContent}' no se reconoce como un comando interno o externo.</div>`;
+                        addNewPrompt();
+                    }
+                    
+                    document.getElementById('cmdInput').textContent = '';
+                } else if (e.key.length === 1) {
+                    document.getElementById('cmdInput').textContent += e.key;
+                } else if (e.key === 'Backspace') {
+                    const current = document.getElementById('cmdInput').textContent;
+                    document.getElementById('cmdInput').textContent = current.slice(0, -1);
+                }
+            }
+        });
+        
+        function addNewPrompt() {
+            const cmdContent = document.getElementById('cmdContent');
+            cmdContent.innerHTML += `<div class="cmd-line"><span class="cmd-prompt">C:\\Users\\Estudiante></span><span id="cmdInput"></span></div>`;
+            cmdContent.scrollTop = cmdContent.scrollHeight;
+        }
+
+        function simulateCleanmgr() {
+            const cmdContent = document.getElementById('cmdContent');
+            cmdContent.innerHTML += `
+                <div class="cmd-line cmd-info">Iniciando Liberador de espacio en disco...</div>
+                <div class="cmd-line">Analizando archivos temporales...</div>
+                <div class="cmd-line">Eliminando archivos innecesarios...</div>
+                <div class="cmd-line">Limpiando caché del sistema...</div>
+                <div class="cmd-line">Eliminando archivos de registro antiguos...</div>
+                <div class="cmd-line cmd-success">✅ Limpieza completada: 2.3 GB liberados</div>
+                <div class="cmd-line cmd-success">Sistema optimizado correctamente.</div>
+            `;
+            addNewPrompt();
+        }
+
+        function simulateWlanProfiles() {
+            const cmdContent = document.getElementById('cmdContent');
+            cmdContent.innerHTML += `
+                <div class="cmd-line cmd-info">Perfiles en interfaz Wi-Fi:</div>
+                <div class="cmd-line"></div>
+                <div class="cmd-line">    Perfil de grupo: Todos los usuarios</div>
+                <div class="cmd-line">    Perfil de todos los usuarios: WiFi_Casa</div>
+                <div class="cmd-line">    Perfil de todos los usuarios: WiFi_Trabajo</div>
+                <div class="cmd-line">    Perfil de todos los usuarios: WiFi_Publico</div>
+                <div class="cmd-line"></div>
+                <div class="cmd-line cmd-success">✅ Se encontraron 3 perfiles de red inalámbrica</div>
+                <div class="cmd-line cmd-success">Configuración de WiFi verificada correctamente.</div>
+            `;
+            addNewPrompt();
+        }
+
+        function simulateNetworkInterfaces() {
+            const cmdContent = document.getElementById('cmdContent');
+            cmdContent.innerHTML += `
+                <div class="cmd-line cmd-info">Estado administrativo  Estado     Tipo             Nombre de interfaz</div>
+                <div class="cmd-line">-------------------------------------------------------------------------</div>
+                <div class="cmd-line">Habilitado              Conectado  Dedicado         Ethernet</div>
+                <div class="cmd-line">Habilitado              Conectado  Dedicado         Wi-Fi</div>
+                <div class="cmd-line">Habilitado              Desconect  Dedicado         Bluetooth</div>
+                <div class="cmd-line">Deshabilitado           Desconect  Dedicado         Loopback</div>
+                <div class="cmd-line"></div>
+                <div class="cmd-line cmd-success">✅ Interfaces de red verificadas correctamente</div>
+                <div class="cmd-line cmd-success">Conectividad de red estable.</div>
+            `;
+            addNewPrompt();
+        }
+
+        function simulateWinsockReset() {
+            const cmdContent = document.getElementById('cmdContent');
+            cmdContent.innerHTML += `
+                <div class="cmd-line cmd-info">Restableciendo el catálogo de Winsock...</div>
+                <div class="cmd-line">Limpiando configuración de red...</div>
+                <div class="cmd-line">Reparando stack TCP/IP...</div>
+                <div class="cmd-line">Reiniciando servicios de red...</div>
+                <div class="cmd-line cmd-success">✅ Se restableció correctamente el catálogo de Winsock.</div>
+                <div class="cmd-line cmd-warning">⚠️  Debe reiniciar el equipo para completar el restablecimiento.</div>
+            `;
+            addNewPrompt();
+        }
+
+        function simulateSfcScan() {
+            const cmdContent = document.getElementById('cmdContent');
+            cmdContent.innerHTML += `
+                <div class="cmd-line cmd-info">Iniciando examen del sistema...</div>
+                <div class="cmd-line">Verificando integridad de archivos del sistema...</div>
+                <div class="cmd-line"></div>
+                <div class="cmd-line">Fase de verificación del examen del sistema.</div>
+                <div class="cmd-line">La verificación es 100% completa.</div>
+                <div class="cmd-line"></div>
+                <div class="cmd-line cmd-success">✅ Reparación completada exitosamente.</div>
+                <div class="cmd-line cmd-success">Se encontraron y repararon 12 archivos corruptos</div>
+                <div class="cmd-line cmd-success">Integridad del sistema restaurada.</div>
+            `;
+            addNewPrompt();
+        }
+        
+        function simulateDismCommand() {
+            const cmdContent = document.getElementById('cmdContent');
+            cmdContent.innerHTML += `
+                <div class="cmd-line cmd-info">Herramienta Administración y mantenimiento de imágenes de implementación</div>
+                <div class="cmd-line">Versión: 10.0.19041.844</div>
+                <div class="cmd-line"></div>
+                <div class="cmd-line">Iniciando operación de restauración...</div>
+                <div class="cmd-line">Descargando archivos desde Windows Update...</div>
+                <div class="cmd-line">Aplicando correcciones del sistema...</div>
+                <div class="cmd-line">Verificando componentes del sistema...</div>
+                <div class="cmd-line cmd-success">✅ Operación de restauración completada exitosamente.</div>
+                <div class="cmd-line cmd-success">Imagen del sistema reparada correctamente.</div>
+            `;
+            addNewPrompt();
+        }
+
+        function simulateIpconfig() {
+            const cmdContent = document.getElementById('cmdContent');
+            cmdContent.innerHTML += `
+                <div class="cmd-line cmd-info">Configuración IP de Windows</div>
+                <div class="cmd-line"></div>
+                <div class="cmd-line">Adaptador de Ethernet:</div>
+                <div class="cmd-line">   Sufijo DNS específico para la conexión: </div>
+                <div class="cmd-line">   Dirección IPv4: 192.168.1.105</div>
+                <div class="cmd-line">   Máscara de subred: 255.255.255.0</div>
+                <div class="cmd-line">   Puerta de enlace predeterminada: 192.168.1.1</div>
+                <div class="cmd-line"></div>
+                <div class="cmd-line cmd-success">✅ Configuración de red verificada correctamente</div>
+            `;
+            addNewPrompt();
+        }
+
+        function simulatePing() {
+            const cmdContent = document.getElementById('cmdContent');
+            cmdContent.innerHTML += `
+                <div class="cmd-line cmd-info">Haciendo ping a google.com [142.250.191.14] con 32 bytes de datos:</div>
+                <div class="cmd-line">Respuesta desde 142.250.191.14: bytes=32 tiempo=15ms TTL=117</div>
+                <div class="cmd-line">Respuesta desde 142.250.191.14: bytes=32 tiempo=12ms TTL=117</div>
+                <div class="cmd-line">Respuesta desde 142.250.191.14: bytes=32 tiempo=18ms TTL=117</div>
+                <div class="cmd-line">Respuesta desde 142.250.191.14: bytes=32 tiempo=14ms TTL=117</div>
+                <div class="cmd-line"></div>
+                <div class="cmd-line cmd-success">✅ Conectividad a Internet verificada correctamente</div>
+            `;
+            addNewPrompt();
+        }
+
+        function simulateDir() {
+            const cmdContent = document.getElementById('cmdContent');
+            cmdContent.innerHTML += `
+                <div class="cmd-line cmd-info">Directorio de C:\\Users\\Estudiante</div>
+                <div class="cmd-line"></div>
+                <div class="cmd-line">15/11/2023  10:30    &lt;DIR&gt;          .</div>
+                <div class="cmd-line">15/11/2023  10:30    &lt;DIR&gt;          ..</div>
+                <div class="cmd-line">12/11/2023  14:22    &lt;DIR&gt;          Desktop</div>
+                <div class="cmd-line">10/11/2023  09:15    &lt;DIR&gt;          Documents</div>
+                <div class="cmd-line">08/11/2023  16:45    &lt;DIR&gt;          Downloads</div>
+                <div class="cmd-line">               0 archivos              0 bytes</div>
+                <div class="cmd-line">               5 dirs  125,847,552,000 bytes libres</div>
+            `;
+            addNewPrompt();
+        }
+
+        function simulateHelp() {
+            const cmdContent = document.getElementById('cmdContent');
+            cmdContent.innerHTML += `
+                <div class="cmd-line cmd-info">Comandos disponibles para reparación del sistema:</div>
+                <div class="cmd-line"></div>
+                <div class="cmd-line">CLEANMGR        - Libera espacio en disco</div>
+                <div class="cmd-line">SFC /SCANNOW    - Verifica archivos del sistema</div>
+                <div class="cmd-line">NETSH           - Configura parámetros de red</div>
+                <div class="cmd-line">DISM            - Administra imágenes del sistema</div>
+                <div class="cmd-line">IPCONFIG        - Muestra configuración de red</div>
+                <div class="cmd-line">PING            - Verifica conectividad</div>
+                <div class="cmd-line">DIR             - Lista archivos y carpetas</div>
+                <div class="cmd-line"></div>
+                <div class="cmd-line cmd-success">✅ Para más información, escriba: HELP [comando]</div>
+            `;
+            addNewPrompt();
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98a2be2a0696b0b0',t:'MTc1OTcyODM3NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
